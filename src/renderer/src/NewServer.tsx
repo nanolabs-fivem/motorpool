@@ -228,7 +228,7 @@ export function NewServer() {
                 </div>
               </>
             )}
-            {source.type === 'txadmin' && <p className="hint row-indent">When you start the server, txAdmin's panel opens the setup, where you pick the recipe, licence key and database.</p>}
+            {source.type === 'txadmin' && <p className="hint row-indent">When you start the server, txAdmin's panel opens the setup, where you pick the recipe, licence key and database. Other devices on your network may be able to open txAdmin's login page, unless Windows Firewall blocks them.</p>}
           </div>
           {error && <Notice tone="fault">{error}</Notice>}
         </div>

@@ -44,11 +44,12 @@ export function commandFor(server: ServerRecord, exeOf: (build: string) => strin
         env: baseEnv()
       }
     case 'txadmin':
+      // No TXHOST_INTERFACE: txAdmin also sends its downloads from that address, and 127.0.0.1 can't reach the internet.
       return {
         exe: exeOf(l.build),
         args: ['+set', ID_CONVAR, server.id],
         cwd: l.dataDir,
-        env: { ...baseEnv(), TXHOST_DATA_PATH: l.dataDir, TXHOST_TXA_PORT: String(l.txPort), TXHOST_INTERFACE: '127.0.0.1', ...(server.port ? { TXHOST_FXS_PORT: String(server.port) } : {}) }
+        env: { ...baseEnv(), TXHOST_DATA_PATH: l.dataDir, TXHOST_TXA_PORT: String(l.txPort), ...(server.port ? { TXHOST_FXS_PORT: String(server.port) } : {}) }
       }
     case 'program':
       return { exe: l.exe, args: l.args, cwd: l.cwd, env: { ...baseEnv(), ...l.env } }
@@ -74,8 +75,9 @@ export async function runViewOf(server: ServerRecord, context: Context): Promise
   const { dir, cfgs } = dataOf(l)!
   return readRunView(context.appDir, { id: server.id, dataDir: dir, parentDataDir: (parent && dataOf(parent.launch)?.dir) ?? null, cfgs, extraArgs: l.extraArgs, port: server.port })
 }
-/** Writes the cfgs a worktree server is about to run. Returns what to tell the user about them. */
+/** Writes the cfgs a worktree server is about to run. Returns what to tell the user about this start. */
 export async function prepareRun(server: ServerRecord, context: Context): Promise<string[]> {
+  if (server.launch.type === 'txadmin') return ["Other devices on your network may be able to open txAdmin's login page, unless Windows Firewall blocks them."]
   const view = await runViewOf(server, context)
   if (!view) return []
   if (view.problems.length) throw new AppError('not-ready', view.problems.join('\n'))
