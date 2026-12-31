@@ -170,7 +170,7 @@ Closing the window keeps servers running in the tray. Quitting stops them, after
 
 ### Manage artifacts
 
-Install any build Cfx.re still lists. For each one you can see when support ends and which servers use it. A build can be removed once no server uses it.
+Install any build Cfx.re still lists. For each one you can see when support ends and which servers use it. If the community has reported a problem with a build, the reason is shown under it. A build can be removed once no server uses it.
 
 ### Tear down
 
@@ -256,6 +256,7 @@ The licence covers Motorpool itself, not the servers and resources you run with 
 ## Acknowledgments
 
 - [cfx-server-data](https://github.com/citizenfx/cfx-server-data), the standard resources in a blank server
+- [JG Scripts' artifact database](https://github.com/jgscripts/fivem-artifacts-db), the reported issues shown on builds
 - [Geist and Geist Mono](https://github.com/vercel/geist-font), the fonts
 - [Lucide](https://lucide.dev), the icons
 - [Best-README-Template](https://github.com/othneildrew/Best-README-Template), the structure of this page

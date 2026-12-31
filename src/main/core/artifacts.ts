@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { Readable, Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { Build, type ArtifactCatalog, type InstalledArtifact } from '@shared/domain'
-import { FEED_URL, HISTORY_URL, mergeCatalog, parseFeed, parseHistory, type CatalogEntry } from './catalog'
+import { FEED_URL, HISTORY_URL, ISSUES_URL, issuesOf, mergeCatalog, parseFeed, parseHistory, parseIssues, type CatalogEntry, type KnownIssue } from './catalog'
 import { AppError, isErrno, messageOf } from './errors'
 import { exists, folderSize, newId, renameRetry } from './fsx'
 import type { Jobs, Step } from './jobs'
@@ -13,6 +13,8 @@ import { runTool } from './run'
 
 const TAR = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe')
 const STALL_MS = 60_000
+/** Includes retries. The build list waits for this, so it is short. */
+const ISSUES_MS = 8_000
 const mb = (n: number): string => `${Math.round(n / 1_048_576)} MB`
 
 export interface ArtifactDeps {
@@ -29,6 +31,8 @@ export class ArtifactService {
   private entries: CatalogEntry[] = []
   private fetchedAt: number | null = null
   private warning: string | null = null
+  private issues: KnownIssue[] = []
+  private issuesWarning: string | null = null
   private refreshing: Promise<void> | null = null
   private readonly sizes = new Map<string, number>()
   private readonly fetch: typeof fetch
@@ -51,18 +55,23 @@ export class ArtifactService {
     if (refresh || this.fetchedAt === null) await (this.refreshing ??= this.refresh().finally(() => (this.refreshing = null)))
     return {
       installed: await this.installed(),
-      available: this.entries.map(({ url: _url, ...entry }) => entry),
+      available: this.entries.map(({ url: _url, ...entry }) => ({ ...entry, issues: issuesOf(entry.build, this.issues) })),
       fetchedAt: this.fetchedAt,
-      warning: this.warning
+      warning: this.warning,
+      issuesWarning: this.issuesWarning
     }
   }
 
   private async refresh(): Promise<void> {
     const get = (url: string): Promise<Response> => request(this.fetch, url, { timeoutMs: 15_000 })
-    const [feed, history] = await Promise.allSettled([
+    const [feed, history, issues] = await Promise.allSettled([
       get(FEED_URL).then((r) => r.json()).then(parseFeed),
-      get(HISTORY_URL).then((r) => r.text()).then(parseHistory)
+      get(HISTORY_URL).then((r) => r.text()).then(parseHistory),
+      request(this.fetch, ISSUES_URL, { signal: AbortSignal.timeout(ISSUES_MS) }).then((r) => r.json()).then(parseIssues)
     ])
+    // After a failed check, the issues from the last good one stay.
+    if (issues.status === 'fulfilled') this.issues = issues.value
+    this.issuesWarning = issues.status === 'rejected' ? 'Could not check for reported issues, so some may be missing.' : null
     if (feed.status === 'rejected' && history.status === 'rejected') {
       this.warning = `Could not load the build list: ${messageOf(feed.reason)}`
       return
@@ -98,7 +107,8 @@ export class ArtifactService {
           sizeBytes: this.sizes.get(path) || null,
           installedAt: (await stat(path)).birthtimeMs,
           usedBy: this.deps.usedBy(build),
-          running: await this.deps.isRunningFrom(path)
+          running: await this.deps.isRunningFrom(path),
+          issues: issuesOf(build, this.issues)
         }
       })
     )

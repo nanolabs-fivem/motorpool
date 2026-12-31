@@ -251,7 +251,7 @@ Crashed and selected use separate signals, so both can show: crashed is a red fi
 
 **Jobs.** Creating and tearing down use a step list, with the amber mark, the word and "Step N of M, T so far" in the title strip. Step marks: tick done, turning arc running, empty box pending, ! failed, arrow back undone. Each also has a word. With no `progress`, show no bar. While a job runs, a two-line row above Artifacts names it and its step; it has no row action.
 
-**Artifacts.** Recommended is a filled tag, Latest an outlined one. Support ending within 30 days is amber and also says how long is left. A far-future date is shown as "No date set". Installing turns the row into a progress row.
+**Artifacts.** Recommended is a filled tag, Latest an outlined one. Support ending within 30 days is amber and also says how long is left. A far-future date is shown as "No date set". Installing turns the row into a progress row. Reported issues go on a line under the build, with "Reported issue:" in amber. They never block installing. In the New server build list they add "reported issue" to the option, and the reason shows under the field once it is picked.
 
 **Tear down.** Changing an option asks for a new plan; keep the old one dimmed and the button disabled until it arrives. Show `actions` exactly as returned. Blockers replace the confirmation field and disable the button. The name field shows only when `confirmByName`. When a server Motorpool made has unsaved work (`losesWork`), the folder starts unticked and a line under it says why. With every option off the button reads "Remove from Motorpool". Start with focus on Cancel.
 
