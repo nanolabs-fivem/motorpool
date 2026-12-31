@@ -1,6 +1,7 @@
 import { Check as Tick } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { AgentsSettings } from './AgentsSettings'
+import { EditorSettings } from './EditorSettings'
 import { Settings, type DatabaseStatus, type LicenseKeyInfo } from '@shared/domain'
 import { call, useApp } from './state'
 import { Button, Input, Notice, Row, Title, useAction } from './ui'
@@ -22,6 +23,7 @@ export function SettingsPage() {
           <Setting name="backupsDir" label="Database backups" browse />
           <p className="hint row-indent">Changing a folder doesn't move what is already there.</p>
         </section>
+        <EditorSettings />
         <Keys />
         <Database />
         <AgentsSettings />

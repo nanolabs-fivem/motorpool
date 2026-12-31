@@ -2,6 +2,7 @@ import { describe as group, expect, it } from 'vitest'
 import { SettingsPatch } from '@shared/domain'
 import type { RunState, ServerView, WorktreeOptions } from '@shared/domain'
 import { parseAnsi, plain } from '../src/renderer/src/ansi'
+import { choiceOf, editorChoices } from '../src/renderer/src/editorChoices'
 import { describe, duration, slug } from '../src/renderer/src/format'
 import { checkoutOf, freeBranches, sameWorktree, suggestedName } from '../src/renderer/src/worktree'
 
@@ -37,7 +38,39 @@ group('describe', () => {
     expect(notice({ status: 'crashed', at: 0, exitCode: 1, reason: null })).toBe('It stopped without giving a reason. Exit code 1.')
   })
 })
-it('saving one setting leaves agent access alone', () => expect(SettingsPatch.parse({ stopGraceSeconds: 20 })).toEqual({ stopGraceSeconds: 20 }))
+it('saving one setting leaves agent access and the editor alone', () => {
+  expect(SettingsPatch.parse({ stopGraceSeconds: 20 })).toStrictEqual({ stopGraceSeconds: 20 })
+  expect(SettingsPatch.parse({ agents: 'read' })).toStrictEqual({ agents: 'read' })
+  expect(SettingsPatch.parse({ editor: null })).toStrictEqual({ editor: null })
+})
+group('editor choices', () => {
+  const installed = [{ id: 'zed', name: 'Zed' }, { id: 'vscode', name: 'VS Code' }]
+  const list = { installed, missing: null }
+  const exe = 'C:\\np\\notepad++.exe'
+  const labels = (...args: Parameters<typeof editorChoices>) => editorChoices(...args).options.map((o) => o.label)
+  const selected = (...args: Parameters<typeof editorChoices>) => {
+    const { options, value } = editorChoices(...args)
+    return options.find((o) => o.value === value)?.label
+  }
+  it('names what automatic resolves to, and offers nothing that would open a dialog', () => {
+    expect(labels(null, list, null)).toEqual(['Automatic (Zed)', 'Zed', 'VS Code'])
+    expect(labels(null, { installed: [], missing: null }, null)).toEqual(['Automatic (none found)'])
+  })
+  it('keeps a picked program as an option after another editor is chosen', () => {
+    expect(selected({ type: 'custom', exe }, list, null)).toBe('notepad++.exe')
+    const moved = editorChoices({ type: 'known', id: 'zed' }, list, exe)
+    expect(moved.options.at(-1)).toEqual({ value: 'program', label: 'notepad++.exe' })
+    expect(choiceOf('program', exe)).toEqual({ type: 'custom', exe })
+  })
+  it('marks a saved choice that is gone, by name', () => {
+    expect(selected({ type: 'known', id: 'cursor' }, { installed, missing: 'Cursor' }, null)).toBe('Cursor (not found)')
+    expect(selected({ type: 'custom', exe }, { installed, missing: 'notepad++.exe' }, null)).toBe('notepad++.exe (not found)')
+  })
+  it('turns a selected value back into a choice', () => {
+    expect(choiceOf(editorChoices({ type: 'known', id: 'vscode' }, list, null).value, null)).toEqual({ type: 'known', id: 'vscode' })
+    expect(choiceOf('auto', exe)).toBeNull()
+  })
+})
 it('formats', () => {
   expect([duration(4200), duration(38 * 60e3), duration(134 * 60e3)]).toEqual(['4 s', '38 m', '2 h 14 m'])
   expect(slug("  Zoë's Boat Dealership! ")).toBe('zoe-s-boat-dealership')

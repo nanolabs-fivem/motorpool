@@ -157,6 +157,8 @@ By default it uses the same licence key as the main server. Sharing a key betwee
 
 The console has colours, search, an errors filter and command input. **Connect in game** opens FiveM and joins the server.
 
+**Open in editor** uses the editor you pick in **Settings**, such as Zed or VS Code. You can also choose any other program (`.exe`) there.
+
 If another server is using the port, Motorpool names it and offers to swap them:
 
 <img src="docs/images/port-conflict.png" alt="A notice that another server is using this server's port, with the button Stop it and start this" width="100%">
