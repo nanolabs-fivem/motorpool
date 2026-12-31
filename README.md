@@ -60,6 +60,7 @@
     </li>
     <li><a href="#good-to-know">Good to know</a></li>
     <li><a href="#contributing">Contributing</a></li>
+    <li><a href="#licence">Licence</a></li>
     <li><a href="#acknowledgments">Acknowledgments</a></li>
   </ol>
 </details>
@@ -239,6 +240,16 @@ To release, raise `version` in `package.json`, commit, then push a matching tag 
 - Specs: [git worktrees](docs/specs/worktrees.md), [agents and outside tools](docs/specs/agent-access.md)
 
 </details>
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## Licence
+
+Copyright (C) 2026 NanoLabs
+
+Motorpool is free software under the [GNU General Public License, version 3](LICENSE). You may use, change and share it. If you share a changed version, you must share its source under the same licence. It comes with no warranty.
+
+The licence covers Motorpool itself, not the servers and resources you run with it.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 

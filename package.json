@@ -5,6 +5,7 @@
   "private": true,
   "description": "Create, run and tear down local FiveM servers",
   "author": "Motorpool",
+  "license": "GPL-3.0-only",
   "type": "module",
   "main": "out/main/index.js",
   "scripts": {
