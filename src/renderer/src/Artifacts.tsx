@@ -1,5 +1,5 @@
 import { RefreshCw } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import type { ArtifactCatalog, AvailableArtifact, Job } from '@shared/domain'
 import { clockShort, day, daysUntil, megabytes } from './format'
 import { call, useApp } from './state'
@@ -17,6 +17,13 @@ const Tags = ({ of }: { of?: AvailableArtifact }) => (
     {of?.channels.includes('latest') && <span className="tag">Latest</span>}
   </>
 )
+const Issues = ({ of }: { of: string[] }) =>
+  of.length > 0 && (
+    <tr className="issue-under">
+      <td />
+      <td colSpan={6}>{of.map((reason) => <div key={reason}><span className="warn">Reported issue:</span> {reason}</div>)}</td>
+    </tr>
+  )
 
 export function Artifacts() {
   const { artifactsVersion, jobs, settings, servers } = useApp()
@@ -39,6 +46,7 @@ export function Artifacts() {
       <div className="artifacts">
         {error && <Notice tone="fault" page>{error}</Notice>}
         {catalog?.warning && <Notice tone="wait" page>{catalog.warning} Installed builds still work.</Notice>}
+        {catalog?.issuesWarning && <Notice tone="wait" page>{catalog.issuesWarning}</Notice>}
         <div className="section-head">
           <h2>Installed in</h2>
           <code>{settings?.artifactsDir}</code>
@@ -61,6 +69,7 @@ export function Artifacts() {
                     <td className="last"><Button kind="link" aria-label={`Remove build ${a.build}`} blocked={a.usedBy.length ? `Used by ${a.usedBy.map((u) => u.name).join(', ')}.` : a.running && 'Something is running from it.'} onClick={() => void run(() => call('artifacts.remove', { build: a.build }))}>Remove</Button></td>
                   </tr>
                   <tr className="used-under"><td /><td colSpan={6}>Used by: {users}</td></tr>
+                  <Issues of={a.issues} />
                 </tbody>
               )
             })}
@@ -82,31 +91,35 @@ export function Artifacts() {
               const active = job?.status === 'running'
               const step = job?.steps.find((s) => s.status === 'running')
               return (
-                <tr key={a.build}>
-                  <td className="build">{a.build}</td>
-                  {active ? (
-                    <td colSpan={4}>
-                      <span className="inline-job">
-                        <Tags of={a} />
-                        {job.progress === null ? <Spinner /> : <progress max={1} value={job.progress} aria-label={`Installing ${a.build}`} />}
-                        {step?.title.startsWith('Download') ? `Downloading${job.progress === null ? '' : `, ${Math.round(job.progress * 100)}%`}` : 'Unpacking'}
-                      </span>
+                <Fragment key={a.build}>
+                  <tr>
+                    <td className="build">{a.build}</td>
+                    {active ? (
+                      <td colSpan={4}>
+                        <span className="inline-job">
+                          <Tags of={a} />
+                          {job.progress === null ? <Spinner /> : <progress max={1} value={job.progress} aria-label={`Installing ${a.build}`} />}
+                          {step?.title.startsWith('Download') ? `Downloading${job.progress === null ? '' : `, ${Math.round(job.progress * 100)}%`}` : 'Unpacking'}
+                        </span>
+                      </td>
+                    ) : (
+                      <>
+                        <td><Tags of={a} /></td>
+                        <td colSpan={3} title={job?.error ?? undefined}>{job?.status === 'failed' && !installed.has(a.build) && <span className="bad">! {job.error}</span>}</td>
+                      </>
+                    )}
+                    <td><Support ends={a.supportEnds} /></td>
+                    <td className="last">
+                      {installed.has(a.build) ? <span className="hint">Installed</span> : active ? <Button kind="link" onClick={() => void call('jobs.cancel', { id: job.id })}>Cancel</Button> : <Button kind="link" aria-label={`Install build ${a.build}`} onClick={() => void run(() => call('artifacts.install', { build: a.build }))}>Install</Button>}
                     </td>
-                  ) : (
-                    <>
-                      <td><Tags of={a} /></td>
-                      <td colSpan={3} title={job?.error ?? undefined}>{job?.status === 'failed' && !installed.has(a.build) && <span className="bad">! {job.error}</span>}</td>
-                    </>
-                  )}
-                  <td><Support ends={a.supportEnds} /></td>
-                  <td className="last">
-                    {installed.has(a.build) ? <span className="hint">Installed</span> : active ? <Button kind="link" onClick={() => void call('jobs.cancel', { id: job.id })}>Cancel</Button> : <Button kind="link" aria-label={`Install build ${a.build}`} onClick={() => void run(() => call('artifacts.install', { build: a.build }))}>Install</Button>}
-                  </td>
-                </tr>
+                  </tr>
+                  <Issues of={a.issues} />
+                </Fragment>
               )
             })}
           </tbody>
         </table>
+        <p className="hint after-table">Reported issues come from the community list at artifacts.jgscripts.com.</p>
       </div>
     </>
   )

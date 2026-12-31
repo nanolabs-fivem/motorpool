@@ -2,7 +2,7 @@ import { mkdir, readdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { ArtifactService } from '../src/main/core/artifacts'
-import { FEED_URL, mergeCatalog, parseFeed, parseHistory } from '../src/main/core/catalog'
+import { FEED_URL, ISSUES_URL, issuesOf, mergeCatalog, parseFeed, parseHistory, parseIssues } from '../src/main/core/catalog'
 import { Jobs } from '../src/main/core/jobs'
 import { request } from '../src/main/core/net'
 import { runTool } from '../src/main/core/run'
@@ -36,13 +36,27 @@ describe('catalogue', () => {
       { subtitle: 'build ../x', downloadURL: cdn('a/server.7z') }
     ]))).toEqual([])
   })
+  it('matches reported issues to single builds and overlapping ranges, skipping bad entries', () => {
+    const issues = parseIssues({ brokenArtifacts: [
+      { artifact: '12913-12932', reason: 'Node crash' }, { artifact: '12913-14177', reason: 'High CPU' },
+      { artifact: '8509', reason: 'State bags' }, { artifact: 'soon', reason: 'x' }, { artifact: '1' }, null
+    ] })
+    expect(issues).toHaveLength(3)
+    expect(issuesOf('12913', issues)).toEqual(['Node crash', 'High CPU'])
+    expect(issuesOf('12932', issues)).toEqual(['Node crash', 'High CPU'])
+    expect(issuesOf('14177', issues)).toEqual(['High CPU'])
+    expect(issuesOf('8509', issues)).toEqual(['State bags'])
+    expect(issuesOf('850', issues)).toEqual([])
+    expect(() => parseIssues({})).toThrow()
+  })
 })
 
-async function setup(archive: Buffer | null, usedBy: { id: string; name: string }[] = [], running = false) {
+async function setup(archive: Buffer | null, usedBy: { id: string; name: string }[] = [], running = false, issues = async () => Response.json({ brokenArtifacts: [] })) {
   const dir = await tmp()
   const jobs = new Jobs(() => {})
   const fake = (async (url: string) => {
     if (url === FEED_URL) return Response.json(feed)
+    if (url === ISSUES_URL) return issues()
     if (String(url).startsWith('https://docs')) return new Response('changed', { status: 200 })
     return new Response(archive && new Uint8Array(archive), { headers: { 'content-length': String(archive?.length ?? 0) } })
   }) as typeof fetch
@@ -68,6 +82,22 @@ describe('ArtifactService', () => {
     expect(catalog.warning).toContain('past builds')
     expect(catalog.installed[0]).toMatchObject({ build: '38435', sizeBytes: 2 })
     await expect(service.install('38435')).rejects.toThrow('already installed')
+  })
+  it('adds reported issues to listed and installed builds only, and keeps them when a later check fails', async () => {
+    let up = true
+    const { dir, service } = await setup(null, [], false, async () => up
+      ? Response.json({ recommendedArtifact: '99999', brokenArtifacts: [{ artifact: '38000-38435', reason: 'Crashes' }, { artifact: '99999', reason: 'Not listed' }] })
+      : new Response('', { status: 404 }))
+    await mkdir(join(dir, '38001'))
+    await writeFile(join(dir, '38001', 'FXServer.exe'), 'x')
+    const first = await service.catalog(true)
+    expect(first.available.map((a) => [a.build, a.issues])).toEqual([['38790', []], ['38435', ['Crashes']]])
+    expect(first.installed[0]).toMatchObject({ build: '38001', issues: ['Crashes'] })
+    expect(first.issuesWarning).toBeNull()
+    up = false
+    const second = await service.catalog(true)
+    expect(second.available).toEqual(first.available)
+    expect(second.issuesWarning).toContain('reported issues')
   })
   it('rejects an archive without a server in it and cleans up', async () => {
     const { dir, jobs, service } = await setup(await zip(['readme.txt']))

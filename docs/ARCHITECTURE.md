@@ -13,6 +13,7 @@ Out of scope for v1: remote/production hosts, Linux, multi-user access, editing 
 | fxManager ignores stdin and `taskkill` without `/F`; it runs FXServer itself | It needs a "program" launch type with an honest force-stop |
 | `changelogs-live.fivem.net/api/changelog/versions/win32/server` gives latest/recommended builds, URLs and end-of-support dates | Primary build catalogue |
 | `runtime.fivem.net/artifacts/...` is gone; the docs download page embeds ~35 past builds in `__NEXT_DATA__` | Secondary, best-effort catalogue |
+| `artifacts.jgscripts.com/jsonv2` lists community-reported broken builds, singly or as ranges that can overlap | Adds reported issues to builds, never builds or tags. The list works without it |
 | `C:\Windows\System32\tar.exe` (bsdtar) extracts both .zip and .7z | No bundled 7-Zip |
 | Artifacts are already stored as `<library>\<build>` and shared | The library keeps this layout and adopts existing builds in place |
 

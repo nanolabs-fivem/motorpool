@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { Fragment, useEffect, useId, useState } from 'react'
 import { CreateRequest, type ArtifactCatalog, type LicenseKeyInfo, type ServerView } from '@shared/domain'
 import { programName, slug } from './format'
 import { call, useApp, type Draft } from './state'
@@ -100,6 +100,9 @@ export function NewServer() {
     })
   }
   const installed = new Set(catalog?.installed.map((a) => a.build))
+  const issuesFor = (b: string): string[] => [...(catalog?.available ?? []), ...(catalog?.installed ?? [])].find((a) => a.build === b)?.issues ?? []
+  const issues = issuesFor(build)
+  const download = build && catalog && !installed.has(build) ? 'Not installed yet. It is downloaded first.' : undefined
   const builds = catalog ? [...new Set([...catalog.available, ...catalog.installed].map((a) => a.build).concat(build || []))].sort((a, b) => Number(b) - Number(a)) : []
 
   return (
@@ -175,13 +178,13 @@ export function NewServer() {
             </Row>
           </div>
           <div className="group">
-            <Row label="Build" error={problem('build')} hint={build && catalog && !installed.has(build) ? 'Not installed yet. It is downloaded first.' : undefined}>
+            <Row label="Build" error={problem('build')} hint={download} warning={issues.length > 0 && [...issues.map((reason) => `Reported issue: ${reason}`), download].filter(Boolean).map((text, i) => <Fragment key={text}>{i > 0 && <br />}{text}</Fragment>)}>
               {(id, by) => (
                 <Select id={id} aria-describedby={by} value={build} onChange={(e) => change({ build: e.target.value })}>
                   {!builds.length && <option value="">Loading builds</option>}
                   {builds.map((b) => {
                     const channels = catalog?.available.find((a) => a.build === b)?.channels ?? []
-                    return <option key={b} value={b}>{[b, channels.includes('recommended') && 'recommended', channels.includes('latest') && 'latest', installed.has(b) && 'installed'].filter(Boolean).join(', ')}</option>
+                    return <option key={b} value={b}>{[b, channels.includes('recommended') && 'recommended', channels.includes('latest') && 'latest', installed.has(b) && 'installed', issuesFor(b).length > 0 && 'reported issue'].filter(Boolean).join(', ')}</option>
                   })}
                 </Select>
               )}

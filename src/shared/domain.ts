@@ -121,11 +121,14 @@ export interface InstalledArtifact {
   installedAt: number
   usedBy: { id: string; name: string }[]
   running: boolean
+  issues: string[]
 }
 export interface AvailableArtifact {
   build: string
   channels: ('recommended' | 'latest' | 'critical' | 'optional')[]
   supportEnds: string | null
+  /** Problems the community has reported with this build. */
+  issues: string[]
 }
 export interface ArtifactCatalog {
   installed: InstalledArtifact[]
@@ -133,6 +136,8 @@ export interface ArtifactCatalog {
   fetchedAt: number | null
   /** Set when the list is stale or partial. */
   warning: string | null
+  /** Set when reported issues could not be checked, so none showing does not mean there are none. */
+  issuesWarning: string | null
 }
 
 export type JobKind = 'artifact' | 'create' | 'teardown'
