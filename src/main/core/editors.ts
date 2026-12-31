@@ -1,9 +1,9 @@
 // Finds the code editors on this PC, works out which one the user chose, and opens a folder in it.
-import { spawn } from 'node:child_process'
 import { lstat, readdir, readFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import type { EditorChoice, EditorList } from '@shared/domain'
 import { AppError, isErrno, messageOf } from './errors'
+import { startProgram } from './run'
 
 /** Where Windows installs programs. One that is not set is skipped. */
 export interface ProgramFolders {
@@ -85,12 +85,7 @@ async function locate(choice: EditorChoice, folders: ProgramFolders): Promise<{ 
 /** Resolves once the editor has started. It keeps running when Motorpool closes. */
 export async function openFolder({ name, exe, args }: Editor, folder: string): Promise<void> {
   try {
-    await new Promise<void>((started, failed) => {
-      // Not started in the server's folder, or in ours: Windows locks the folder a program was started in.
-      const child = spawn(exe, [...args, folder], { cwd: dirname(exe), detached: true, stdio: 'ignore' })
-      child.once('spawn', started).once('error', failed)
-      child.unref()
-    })
+    await startProgram(exe, [...args, folder])
   } catch (e) {
     throw new AppError('no-editor', `${name} could not be started. ${whyNot(e)}`)
   }
