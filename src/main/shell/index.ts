@@ -1,12 +1,11 @@
-import { execFile } from 'node:child_process'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, safeStorage, session, shell, Tray, type WebContents } from 'electron'
 import type { AppEvent } from '@shared/contract'
 import { createApp, type App } from '../core/app'
+import { editorFor, editorList, openFolder, type ProgramFolders } from '../core/editors'
 import { AppError, messageOf } from '../core/errors'
-import { exists } from '../core/fsx'
 import { dataOf, panelUrlOf } from '../core/launch'
 import { pipeOf, servePipe, type PipeServer } from '../core/pipe'
 import { WindowsProcessTable } from '../core/processes'
@@ -19,6 +18,8 @@ const isOurPage = (url: string | undefined): boolean => url?.startsWith(PAGE.rep
 const RESOURCES = join(ROOT, '../../resources')
 const ICON = join(RESOURCES, 'icon.ico')
 const WATCH_MS = 5000
+const { LOCALAPPDATA, ProgramFiles, 'ProgramFiles(x86)': ProgramFiles32 } = process.env
+const PROGRAMS: ProgramFolders = { user: LOCALAPPDATA && join(LOCALAPPDATA, 'Programs'), machine: ProgramFiles, machine32: ProgramFiles32 }
 
 let window: BrowserWindow | null = null
 let tray: Tray | null = null
@@ -85,6 +86,11 @@ function shellHandlers(core: App): Handlers {
       const result = await dialog.showOpenDialog(window!, { title, properties: ['openDirectory'] })
       return result.filePaths[0] ?? null
     },
+    'dialog.pickProgram': async ({ title }) => {
+      const result = await dialog.showOpenDialog(window!, { title, properties: ['openFile'], filters: [{ name: 'Programs', extensions: ['exe'] }] })
+      return result.filePaths[0] ?? null
+    },
+    'editors.list': () => editorList(core.settings().editor, PROGRAMS),
     'servers.open': async ({ id, target }) => {
       const server = core.servers().find((s) => s.id === id)
       if (!server) throw new AppError('no-server', 'That server is no longer in the list.')
@@ -92,7 +98,7 @@ function shellHandlers(core: App): Handlers {
       if (target === 'folder') {
         const failure = await shell.openPath(server.rootDir)
         if (failure) throw new AppError('open', failure)
-      } else if (target === 'editor') await openEditor(folder)
+      } else if (target === 'editor') await openFolder(await editorFor(core.settings().editor, PROGRAMS), folder)
       else if (target === 'game') {
         const { port } = await core.viewOf(server)
         if (!port) throw new AppError('no-port', 'Its port is not known, so it cannot be joined from here.')
@@ -104,17 +110,6 @@ function shellHandlers(core: App): Handlers {
       }
     }
   }
-}
-
-async function openEditor(folder: string): Promise<void> {
-  const candidates = [process.env.LOCALAPPDATA && join(process.env.LOCALAPPDATA, 'Programs'), process.env.ProgramFiles].filter((p) => p !== undefined && p !== '') as string[]
-  for (const base of candidates) {
-    const exe = join(base, 'Microsoft VS Code', 'Code.exe')
-    if (!(await exists(exe))) continue
-    execFile(exe, [folder], () => undefined).unref()
-    return
-  }
-  throw new AppError('no-editor', 'Could not find Visual Studio Code.')
 }
 
 async function quit(core: App): Promise<void> {

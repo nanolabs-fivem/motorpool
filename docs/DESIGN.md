@@ -259,6 +259,8 @@ Crashed and selected use separate signals, so both can show: crashed is a red fi
 
 **Agents (Settings).** Three radios, saved as soon as one is picked: Off, Look only, Look, start and stop. A line under them says agents can never delete anything. Unless it is Off, each client has its name, a Copy button that reads "Copied" for two seconds, and its command in mono on `--chrome`. Commands wrap; they are never cut off.
 
+**Editor (Settings).** One select, "Open in editor uses", saved as soon as something is picked: Automatic (naming the editor it uses), each editor found, and a picked program by its file name with its full path underneath. Browse beside the select is the only thing that opens the file picker, because arrowing through a closed select on Windows picks every option on the way. A picked program stays an option while the page is open. A saved choice that is gone stays selected, marked "(not found)", with a warning.
+
 **Toasts.** 360px, 16px from the right edge and 156px from the bottom on every page, which clears form footers, console tools, both facts lines and "Jump to latest". For things that finish or crash while you are looking elsewhere. Success goes after 6 seconds, unless hovered or focused. Crashes stay until dismissed. Never the only place an error appears.
 
 **Motion.** 120ms on hover, selection and things appearing. The starting mark turns. Nothing slides or bounces.

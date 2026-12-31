@@ -40,12 +40,16 @@ export const contract = {
   'settings.get': call(none, out<D.Settings>()),
   'settings.update': call(D.SettingsPatch, out<D.Settings>()),
   'agents.clients': call(none, out<D.AgentClient[]>()),
+  /** Known editors on this PC, and whether the chosen one is gone. */
+  'editors.list': call(none, out<D.EditorList>()),
   'keys.list': call(none, out<D.LicenseKeyInfo[]>()),
   'keys.add': call(z.object({ label: z.string().trim().min(1).max(60), key: z.string().trim().min(10).max(200).regex(/^[\w-]+$/) }), out<D.LicenseKeyInfo>()),
   'keys.remove': call(byId, out<void>()),
   'database.status': call(none, out<D.DatabaseStatus>()),
   'database.setLogin': call(z.object({ user: z.string().min(1).max(80), password: z.string().max(200) }), out<D.DatabaseStatus>()),
   'dialog.pickFolder': call(z.object({ title: z.string().max(100) }), out<string | null>()),
+  /** Offers only .exe files. */
+  'dialog.pickProgram': call(z.object({ title: z.string().max(100) }), out<string | null>()),
   'app.notices': call(none, out<string[]>())
 } as const
 

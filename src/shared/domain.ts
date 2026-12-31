@@ -264,6 +264,26 @@ export interface AgentClient {
   command: string
 }
 
+/** What "Open in editor" starts. A known editor is kept by id, because an update can move its program. */
+export const EditorChoice = z.discriminatedUnion('type', [
+  /** Any id, not a fixed list: one this version doesn't know must not make the whole settings file invalid. */
+  z.object({ type: z.literal('known'), id: Id }),
+  /** Only .exe: Windows runs .cmd and .bat through a shell, where a folder name could become a command. */
+  z.object({ type: z.literal('custom'), exe: AbsPath.refine((path) => /\.exe$/i.test(path), 'Pick a program that ends in .exe') })
+])
+export type EditorChoice = z.infer<typeof EditorChoice>
+/** A known editor that was found on this PC. */
+export interface InstalledEditor {
+  id: string
+  name: string
+}
+export interface EditorList {
+  /** The first one is used when none is chosen. */
+  installed: InstalledEditor[]
+  /** Name of the chosen editor when it isn't on this PC, or null. For a picked program, its file name. */
+  missing: string | null
+}
+
 export const Settings = z.object({
   serversDir: AbsPath,
   artifactsDir: AbsPath,
@@ -272,11 +292,13 @@ export const Settings = z.object({
   databaseHost: z.string().regex(/^(localhost|127\.0\.0\.1)$/),
   databasePort: Port,
   databaseBinDir: AbsPath.nullable(),
-  agents: AgentAccess.default('off')
+  agents: AgentAccess.default('off'),
+  /** Null means the first known editor that is installed. */
+  editor: EditorChoice.nullable().default(null)
 })
 export type Settings = z.infer<typeof Settings>
-/** Without the default for `agents`: a default would switch it off whenever another setting is saved. */
-export const SettingsPatch = Settings.extend({ agents: AgentAccess }).partial()
+/** Without the defaults: they would reset `agents` and `editor` whenever another setting is saved. */
+export const SettingsPatch = Settings.extend({ agents: AgentAccess, editor: EditorChoice.nullable() }).partial()
 
 export interface LicenseKeyInfo {
   id: string

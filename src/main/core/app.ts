@@ -43,8 +43,8 @@ export interface AppDeps {
   /** Overridden in tests to run a stand-in server with the real command. */
   command?: (real: Command) => Command
 }
-/** Methods that need a window or the Windows shell are handled there instead. */
-type ShellMethod = 'servers.open' | 'dialog.pickFolder'
+/** Methods that need a window or the Windows environment are handled in the shell instead. */
+type ShellMethod = 'servers.open' | 'editors.list' | 'dialog.pickFolder' | 'dialog.pickProgram'
 export type CoreHandlers = { [M in Exclude<Method, ShellMethod>]: (input: Input<M>) => Promise<Output<M>> | Output<M> }
 
 export async function createApp(deps: AppDeps) {
@@ -62,7 +62,8 @@ export async function createApp(deps: AppDeps) {
     databaseHost: '127.0.0.1',
     databasePort: 3306,
     databaseBinDir: null,
-    agents: 'off'
+    agents: 'off',
+    editor: null
   }
   const settingsFile = await JsonFile.open(file('settings.json'), Settings, defaults, notice)
   let isListSound = true
@@ -308,7 +309,7 @@ export async function createApp(deps: AppDeps) {
   await provisioner.reconcile(notice)
   await retryLeftLogs()
 
-  return { handlers, supervisor, jobs, servers, viewOf, publish, observe, close, answerAgent }
+  return { handlers, settings, supervisor, jobs, servers, viewOf, publish, observe, close, answerAgent }
 }
 /** Its folder and config come from the worktree, and its port only from the record, so those rules differ. */
 function requireWorktreePatch(server: ServerRecord, patch: ServerPatch, isDown: boolean): void {
