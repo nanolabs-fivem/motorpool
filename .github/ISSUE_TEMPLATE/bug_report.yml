@@ -1,0 +1,52 @@
+name: Bug report
+description: Something in Motorpool doesn't work as it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Include the exact error message, if there was one.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: If it involves a server, say how you created or added it. If you can't make it happen again, describe what you did just before.
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: input
+    id: motorpool-version
+    attributes:
+      label: Motorpool version
+      description: Shown in Settings as "Current version". Write "unknown" if the app doesn't open.
+      placeholder: 0.5.0
+    validations:
+      required: true
+  - type: input
+    id: fxserver-build
+    attributes:
+      label: FXServer build
+      description: The artifact build the server uses. Write "N/A" if no server is involved, or "unknown".
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: |
+        **This issue is public.** Console logs in `%APPDATA%\Motorpool\logs` are not masked. Remove keys, passwords and tokens from anything you share, screenshots included. Never attach `motorpool.cfg`.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Only the part around the problem.
