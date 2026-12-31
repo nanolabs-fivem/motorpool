@@ -5,6 +5,7 @@ import { describe } from './format'
 import { canStop, startBlock } from './serverActions'
 import { select, start, stop, useApp, type Pane } from './state'
 import { Mark, Tooltip, useNow } from './ui'
+import { UpdatePrompt } from './Updates'
 
 const branchOf = (s: ServerView): string => s.branch ?? 'detached'
 
@@ -38,6 +39,7 @@ export function Sidebar() {
         </div>
       </div>
       <div className={`side-foot ${overflows ? 'is-divided' : ''}`}>
+        <UpdatePrompt />
         {Object.values(jobs).filter((j) => j.status === 'running').map((job) => (
           <JobRow key={job.id} job={job} current={showing('job') && pane.type === 'job' && pane.id === job.id} />
         ))}

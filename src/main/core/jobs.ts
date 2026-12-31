@@ -29,6 +29,7 @@ export interface JobSpec {
 export class Jobs {
   private readonly jobs = new Map<string, Job>()
   private readonly running = new Map<string, { lock: string; abort: AbortController; done: Promise<void> }>()
+  private closing = false
 
   constructor(
     private readonly emit: (job: Job) => void,
@@ -46,6 +47,7 @@ export class Jobs {
   }
 
   start(spec: JobSpec): string {
+    if (this.closing) throw new AppError('closing', 'Motorpool is closing.')
     if (this.isLocked(spec.lock)) throw new AppError('busy', 'Something is already in progress there. Wait for it to finish.')
     const job: Job = {
       id: newId(),
@@ -81,10 +83,16 @@ export class Jobs {
     return this.jobs.get(id)!
   }
 
+  /** Also refuses new jobs, until `allowStarts`. */
   async cancelAll(): Promise<void> {
+    this.closing = true
     const all = [...this.running.values()]
     for (const r of all) r.abort.abort()
     await Promise.all(all.map((r) => r.done))
+  }
+
+  allowStarts(): void {
+    this.closing = false
   }
 
   private patch(id: string, change: Partial<Job>): void {

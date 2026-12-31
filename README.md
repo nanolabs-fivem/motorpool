@@ -105,7 +105,9 @@ You don't need to download FXServer first. Motorpool can install it.
 
 The installer is not code-signed, so Windows may warn you and ask you to confirm. If you would rather not run it, [build it yourself](#build-from-source).
 
-Motorpool doesn't update itself. To update, run a newer installer. Stop your servers first, because installing closes the app.
+Motorpool looks for a newer release by itself and offers it in the sidebar. **Update** downloads it, asks before stopping any running server, then installs it and opens Motorpool again. You can also check in **Settings**.
+
+Version 0.3.1 and older can't update themselves. For those, download and run the newest installer once. Stop your servers first, because installing closes the app.
 
 ### First run
 
@@ -184,7 +186,7 @@ Motorpool can let Claude Code or Codex see your servers, through a built-in [MCP
    - **Look only:** list servers and read consoles.
    - **Look, start and stop.**
 2. Copy the command for your client and run it once in a terminal.
-3. Start a new session in the client. Motorpool must be open while the agent uses it.
+3. Start a new session in the client. Motorpool must be open while the agent uses it. After Motorpool updates itself, start a new session again.
 
 Agents can never delete anything through Motorpool. They also can't stop a server that Motorpool didn't start, or one that can only be force stopped.
 
@@ -229,7 +231,7 @@ pnpm run dist     # check, then build the installer
 
 The database tests start their own private MariaDB from `C:\Program Files\MariaDB 13.1`. Without that version they are skipped.
 
-To release, raise `version` in `package.json`, commit, then push a matching tag such as `v0.3.0`. GitHub Actions runs the checks, builds the installer and publishes the release.
+To release, raise `version` in `package.json`, commit, then push a matching tag such as `v0.3.0`. GitHub Actions runs the checks, builds the installer and publishes the release. Installed copies then find it by themselves, so a pushed tag reaches every user. A tag with a prerelease part, such as `v0.5.0-beta.1`, is published as a prerelease and offered to nobody. The release must keep all three files: the installer, its `.blockmap` and `latest.yml`.
 
 - [Architecture and rules](docs/ARCHITECTURE.md)
 - [Decisions](docs/adr)

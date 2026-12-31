@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import type { AdoptProposal } from '@shared/domain'
 import { fileName } from './format'
 import { call, select, textOf, useApp } from './state'
-import { Button, Check, Input, Notice, Select, Spinner, Title } from './ui'
+import { Button, Check, Input, Notice, Select, Spinner, Title, useUnsaved } from './ui'
 
 function Intro({ title, children, actions, note }: { title: string; children: ReactNode; actions: ReactNode; note?: string }) {
   return (
@@ -51,6 +51,7 @@ export function AddFolder({ dir }: { dir: string | null }) {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const known = useApp((s) => s.servers)
+  useUnsaved(!!found?.some((f) => f.on && (f.name !== f.options[0]!.name || f.client !== '')))
 
   const choose = (): void => void call('dialog.pickFolder', { title: 'Pick a server folder, or a folder that holds several' }).then((picked) => picked && useApp.setState({ pane: { type: 'add', dir: picked } }))
   useEffect(() => {

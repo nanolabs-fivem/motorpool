@@ -1,4 +1,4 @@
-import type { ServerView } from '@shared/domain'
+import type { ServerView, UpdateStatus } from '@shared/domain'
 
 export function duration(ms: number): string {
   const s = Math.max(0, Math.floor(ms / 1000))
@@ -22,6 +22,35 @@ export function programName(s: ServerView): string {
   if (s.launch.type === 'txadmin') return 'txAdmin'
   if (s.launch.type !== 'program') return 'FXServer'
   return /fxmanager/i.test(s.launch.exe) ? 'fxManager' : fileName(s.launch.exe)
+}
+
+export interface DescribedUpdate {
+  version: string
+  text: string
+  action: 'Update' | 'Install' | 'Try again' | null
+  percent: number | null
+}
+export function describeUpdate(u: UpdateStatus): DescribedUpdate | null {
+  if (u.status === 'none') return null
+  const shown = { version: u.version, action: null, percent: null }
+  switch (u.status) {
+    case 'available':
+      return { ...shown, text: `Motorpool ${u.version} is available`, action: 'Update' }
+    case 'downloading':
+      return { ...shown, text: `Downloading ${u.version}`, percent: Math.floor(u.percent) }
+    case 'ready':
+      return { ...shown, text: `${u.version} is ready to install`, action: 'Install' }
+    case 'installing':
+      return { ...shown, text: `Installing ${u.version}. Motorpool will close and reopen by itself.` }
+    case 'failed':
+      return { ...shown, text: u.message, action: 'Try again' }
+  }
+}
+
+/** Later hides a version only while it is waiting for you, never while it is being worked on. */
+export function updatePrompt(u: UpdateStatus, dismissed: string | null): DescribedUpdate | null {
+  const shown = describeUpdate(u)
+  return shown?.action && shown.version === dismissed ? null : shown
 }
 
 /** The shape and colour that stand for a state. */

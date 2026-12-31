@@ -352,6 +352,11 @@ export class Supervisor {
     this.flush()
   }
 
+  /** Ends the refusal that `stopAll` leaves behind, for when the app stays open after all. */
+  allowStarts(): void {
+    this.closing = false
+  }
+
   /** Looks at running processes and works out which servers were started elsewhere. */
   observe(): Promise<void> {
     // One at a time, so an older look can never overwrite a newer one.

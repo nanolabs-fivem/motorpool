@@ -164,7 +164,7 @@ Nothing is smaller than 12px. Sentence case everywhere. Titles use -0.01em track
 ## Layout
 
 - **Title strip**, 40px, on `--chrome`. The left 272px holds "Motorpool". Then the mark at 20px, the name, the state word in its colour and the detail; or the page name. It holds no controls, so all of it drags. The last 140px stay empty for the native window buttons.
-- **Sidebar**, 272px: New server, Add existing folder, the list, then a running job, Artifacts and Settings at the bottom. The list scrolls between them, with a divider above Artifacts when it overflows. It stays on every page.
+- **Sidebar**, 272px: New server, Add existing folder, the list, then an update prompt, a running job, Artifacts and Settings at the bottom. The list scrolls between them, with a divider above Artifacts when it overflows. It stays on every page.
 - **Panel**: `--panel`, 1px `--line`, radius 10px, 8px from the window's right and bottom edges.
 - **Selected server, top to bottom**: bar 48px (tabs left, actions right), notice rows if needed, console, command line and console tools 44px, facts 32px. A worktree server has a second facts line with Branch and Worktree of.
 - **Forms**: a centred column, 600px (settings 640px), labels 128px or 148px, rows 12 to 14px apart, a hairline between groups. A fixed 52px footer: consequence left, buttons right, main button last.
@@ -262,6 +262,10 @@ Crashed and selected use separate signals, so both can show: crashed is a red fi
 **Editor (Settings).** One select, "Open in editor uses", saved as soon as something is picked: Automatic (naming the editor it uses), each editor found, and a picked program by its file name with its full path underneath. Browse beside the select is the only thing that opens the file picker, because arrowing through a closed select on Windows picks every option on the way. A picked program stays an option while the page is open. A saved choice that is gone stays selected, marked "(not found)", with a warning.
 
 **Toasts.** 360px, 16px from the right edge and 156px from the bottom on every page, which clears form footers, console tools, both facts lines and "Jump to latest". For things that finish or crash while you are looking elsewhere. Success goes after 6 seconds, unless hovered or focused. Crashes stay until dismissed. Never the only place an error appears.
+
+**Update prompt (sidebar).** A sidebar row above running jobs, on every page, only when there is a newer version. No box, no floating, and it never takes focus. It says what is happening, with a normal button (Update, Install or Try again) and Later (X), which hides that version until the app restarts. While downloading it shows the percent and a progress bar, while installing that Motorpool will close and reopen; neither has buttons and Later never hides them. Updating again from Settings brings a hidden version back. While servers are running, a line says updating stops them. State changes are announced through `role="status"`, percentages are not.
+
+**Updates (Settings).** The last section: the current version, "Check for updates", and the result: "You have the latest version.", the same words and button as the sidebar, or the error. Later doesn't apply here. A new result scrolls the section into view while any of it is on screen. While typed text would be lost by closing (server settings, a new-server draft, Settings fields, licence key, MariaDB login, names in Add existing folder), the update asks first.
 
 **Motion.** 120ms on hover, selection and things appearing. The starting mark turns. Nothing slides or bounces.
 

@@ -4,13 +4,16 @@ import { pathToFileURL } from 'node:url'
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, safeStorage, session, shell, Tray, type WebContents } from 'electron'
 import type { AppEvent } from '@shared/contract'
 import { createApp, type App } from '../core/app'
+import { closingQuestion, type Closing } from '../core/closing'
 import { editorFor, editorList, openFolder, type ProgramFolders } from '../core/editors'
 import { AppError, messageOf } from '../core/errors'
 import { dataOf, panelUrlOf } from '../core/launch'
 import { pipeOf, servePipe, type PipeServer } from '../core/pipe'
 import { WindowsProcessTable } from '../core/processes'
+import { Updates } from '../core/updates'
 import type { Cipher } from '../core/vault'
 import { dispatch, type Handlers } from './ipc'
+import { isInstalled, releases } from './updater'
 
 const ROOT = import.meta.dirname
 const PAGE = process.env.ELECTRON_RENDERER_URL ?? pathToFileURL(join(ROOT, '../renderer/index.html')).href
@@ -24,6 +27,10 @@ const PROGRAMS: ProgramFolders = { user: LOCALAPPDATA && join(LOCALAPPDATA, 'Pro
 let window: BrowserWindow | null = null
 let tray: Tray | null = null
 let quitting = false
+/** True from the question until the app ends or the user says no, so Quit and Update never both close it. */
+let leaving = false
+/** What the page last said about text that would be lost. */
+let hasUnsaved = false
 let agentPipe: PipeServer | null = null
 
 // Lets tests and trial runs use their own data without touching the real app's.
@@ -67,6 +74,9 @@ function createWindow(): void {
   window.on('closed', () => (window = null))
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   window.webContents.on('will-navigate', (event) => event.preventDefault())
+  window.webContents.on('did-start-navigation', ({ isMainFrame, isSameDocument }) => {
+    if (isMainFrame && !isSameDocument) hasUnsaved = false
+  })
   void window.loadURL(PAGE)
 }
 
@@ -79,9 +89,13 @@ function allowOnlyCopying(): void {
   session.defaultSession.setPermissionRequestHandler((contents, permission, answer, details) => answer(isCopying(contents, permission, details)))
 }
 
-function shellHandlers(core: App): Handlers {
+function shellHandlers(core: App, updates: Updates): Handlers {
   return {
     ...core.handlers,
+    'updates.get': () => updates.get(),
+    'updates.check': () => updates.check(),
+    'updates.install': () => updates.install(),
+    'updates.setUnsaved': (unsaved) => void (hasUnsaved = unsaved),
     'dialog.pickFolder': async ({ title }) => {
       const result = await dialog.showOpenDialog(window!, { title, properties: ['openDirectory'] })
       return result.filePaths[0] ?? null
@@ -112,26 +126,71 @@ function shellHandlers(core: App): Handlers {
   }
 }
 
-async function quit(core: App): Promise<void> {
-  const running = core.servers().filter((s) => ['starting', 'running', 'stopping'].includes(core.supervisor.state(s.id).status))
-  if (running.length || core.jobs.busy) {
-    const names = running.map((s) => s.name).join(', ')
+const runningServers = (core: App): string[] =>
+  core
+    .servers()
+    .filter((s) => ['starting', 'running', 'stopping'].includes(core.supervisor.state(s.id).status))
+    .map((s) => s.name)
+
+async function confirmClosing(core: App, purpose: Closing['purpose']): Promise<boolean> {
+  const question = closingQuestion({ purpose, running: runningServers(core), hasJobs: core.jobs.busy, hasUnsaved })
+  if (!question) return true
+  show()
+  const { response } = await dialog.showMessageBox(window!, { type: 'question', defaultId: 1, cancelId: 1, ...question })
+  return response === 0
+}
+async function mayLeave(core: App, purpose: Closing['purpose']): Promise<boolean> {
+  if (leaving) {
     show()
-    const { response } = await dialog.showMessageBox(window!, {
-      type: 'question',
-      buttons: [running.length ? 'Stop and quit' : 'Cancel jobs and quit', 'Keep running'],
-      defaultId: 1,
-      cancelId: 1,
-      message: running.length ? `Stop ${names} and quit?` : 'Something is still in progress',
-      detail: core.jobs.busy ? 'Unfinished jobs will be cancelled and cleaned up.' : 'Closing the window instead keeps servers running in the tray.'
-    })
-    if (response !== 0) return
+    return false
   }
-  quitting = true
+  leaving = true
+  let agreed = false
+  try {
+    agreed = await confirmClosing(core, purpose)
+  } finally {
+    leaving = agreed
+  }
+  return agreed
+}
+
+async function openAgentPipe(core: App): Promise<void> {
+  agentPipe = await servePipe(pipeOf(app.getPath('userData')), core.answerAgent).catch((e) => (console.error('agent pipe', messageOf(e)), null))
+}
+async function closeCore(core: App): Promise<void> {
   agentPipe?.close()
+  await core.close()
+}
+
+async function quit(core: App): Promise<void> {
+  if (!(await mayLeave(core, 'quit'))) return
+  quitting = true
   // Whatever goes wrong here, the app must still end.
-  await core.close().catch((e) => console.error(messageOf(e)))
+  await closeCore(core).catch((e) => console.error(messageOf(e)))
   app.quit()
+}
+
+function updatesFor(core: App, isInstalledCopy: boolean, emit: (event: AppEvent) => void): Updates {
+  return new Updates({
+    current: app.getVersion(),
+    source: isInstalledCopy ? releases() : null,
+    emit: (update) => emit({ type: 'update', update }),
+    confirmClose: () => mayLeave(core, 'update'),
+    close: async () => {
+      await closeCore(core)
+      const left = runningServers(core)
+      if (left.length) throw new AppError('still-running', `${left.join(', ')} could not be stopped, so the update was not installed.`)
+    },
+    reopen: () => {
+      leaving = false
+      core.reopen()
+      void openAgentPipe(core)
+    },
+    exit: () => {
+      quitting = true
+      app.quit()
+    }
+  })
 }
 
 /** White on a dark taskbar, near black on a light one. A path lets Windows pick the size for the display. */
@@ -171,27 +230,30 @@ async function main(): Promise<void> {
   }
   const appDir = app.getPath('userData')
   const agentProgram = { exe: process.execPath, script: join(ROOT, 'mcp.js'), dataDir: process.env.MOTORPOOL_DATA || null }
-  const ready = createApp({ appDir, homeDir: homedir(), cipher, table, trash: (path) => shell.trashItem(path), emit, agentProgram })
+  const opening = createApp({ appDir, homeDir: homedir(), cipher, table, trash: (path) => shell.trashItem(path), emit, agentProgram })
+  const ready = Promise.all([opening, app.isPackaged && isInstalled()]).then(([core, isInstalledCopy]) => ({ core, updates: updatesFor(core, isInstalledCopy, emit) }))
 
   ipcMain.handle('call', async (event, method: unknown, input: unknown) => {
     // Only our own page may ask for anything.
     if (event.senderFrame !== window?.webContents.mainFrame || !isOurPage(event.senderFrame?.url)) throw new Error('Refused')
-    return dispatch(shellHandlers(await ready), method, input)
+    const { core, updates } = await ready
+    return dispatch(shellHandlers(core, updates), method, input)
   })
   createWindow()
-  core = await ready
-  buildTray(core)
+  const { core: running, updates } = await ready
+  core = running
+  buildTray(running)
+  updates.watch()
 
-  const running = core
   // Fetched early, so the New server form does not have to wait for the network.
-  void Promise.resolve(core.handlers['artifacts.catalog']({ refresh: true })).catch(() => undefined)
+  void Promise.resolve(running.handlers['artifacts.catalog']({ refresh: true })).catch(() => undefined)
   const watch = async (): Promise<void> => {
     if (!quitting) await running.observe().catch((e) => console.error(messageOf(e)))
     if (!quitting) setTimeout(watch, window?.isVisible() ? WATCH_MS : WATCH_MS * 6)
   }
   // Agents are let in after the first look, so they never see servers that run as stopped.
   void watch().then(async () => {
-    if (!quitting) agentPipe = await servePipe(pipeOf(appDir), core!.answerAgent).catch((e) => (console.error('agent pipe', messageOf(e)), null))
+    if (!quitting) await openAgentPipe(running)
   })
 
   app.on('second-instance', show)

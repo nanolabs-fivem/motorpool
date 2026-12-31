@@ -50,7 +50,14 @@ export const contract = {
   'dialog.pickFolder': call(z.object({ title: z.string().max(100) }), out<string | null>()),
   /** Offers only .exe files. */
   'dialog.pickProgram': call(z.object({ title: z.string().max(100) }), out<string | null>()),
-  'app.notices': call(none, out<string[]>())
+  'app.notices': call(none, out<string[]>()),
+  'updates.get': call(none, out<{ current: string; update: D.UpdateStatus }>()),
+  /** Fails with a reason to show, unlike the checks Motorpool makes by itself. */
+  'updates.check': call(none, out<D.UpdateStatus>()),
+  /** Downloads if needed, asks before stopping anything, then closes, installs and reopens. Progress arrives as events. */
+  'updates.install': call(none, out<void>()),
+  /** Whether something typed would be lost if the app closed now, so an update asks first. */
+  'updates.setUnsaved': call(z.boolean(), out<void>())
 } as const
 
 export type Contract = typeof contract
@@ -64,6 +71,7 @@ export type AppEvent =
   | { type: 'console.cleared'; id: string }
   | { type: 'artifacts.changed' }
   | { type: 'job'; job: D.Job }
+  | { type: 'update'; update: D.UpdateStatus }
 
 /** Errors cross IPC as data so messages survive intact. */
 export type Reply<T> = { ok: true; value: T } | { ok: false; error: { code: string; message: string } }
