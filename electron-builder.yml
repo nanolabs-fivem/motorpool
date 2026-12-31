@@ -15,4 +15,11 @@ nsis:
   oneClick: true
   perMachine: false
   deleteAppDataOnUninstall: false
+  # GitHub turns spaces into dots, and then latest.yml would name a file that does not exist.
+  artifactName: ${productName}-Setup-${version}.${ext}
+  include: resources/installer.nsh
   shortcutName: Motorpool
+publish:
+  provider: github
+  owner: nanolabs-fivem
+  repo: motorpool

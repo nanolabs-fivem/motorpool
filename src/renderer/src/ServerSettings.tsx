@@ -4,7 +4,7 @@ import { ServerPatch, type Launch, type LicenseKeyInfo, type ServerView } from '
 import { programName } from './format'
 import { call, toast, useApp } from './state'
 import { isDown } from './serverActions'
-import { Button, Check, Input, Notice, PathInput, Row, Select, useAction } from './ui'
+import { Button, Check, Input, Notice, PathInput, Row, Select, useAction, useUnsaved } from './ui'
 
 /** Splits like a command line: spaces separate, double quotes group. */
 export const splitArgs = (text: string): string[] => [...text.matchAll(/"([^"]*)"|(\S+)/g)].map((m) => m[1] ?? m[2]!)
@@ -34,6 +34,7 @@ export function ServerSettings({ server }: { server: ServerView }) {
   const launchChanged = JSON.stringify(next) !== JSON.stringify(server.launch)
   const patch = { name, client, notes, ...(port !== String(server.port ?? '') ? { port: port ? Number(port) : null } : {}), ...(launchChanged ? { launch: next } : {}) }
   const dirty = name !== server.name || client !== server.client || notes !== server.notes || 'port' in patch || launchChanged || keyId !== ''
+  useUnsaved(dirty)
   // The port is read from the config when there is one, so typing it here would change nothing.
   // A worktree server's port is the one set here: it replaces whatever its config says.
   const worktree = !!server.worktree

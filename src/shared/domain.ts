@@ -312,3 +312,12 @@ export interface DatabaseStatus {
   version: string | null
   message: string | null
 }
+
+export type UpdateStatus =
+  | { status: 'none' }
+  | { status: 'available'; version: string }
+  | { status: 'downloading'; version: string; percent: number }
+  /** Downloaded, but the user chose to keep servers or jobs running. */
+  | { status: 'ready'; version: string }
+  | { status: 'installing'; version: string }
+  | { status: 'failed'; version: string; message: string }

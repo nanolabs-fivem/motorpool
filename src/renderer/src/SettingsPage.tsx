@@ -4,7 +4,8 @@ import { AgentsSettings } from './AgentsSettings'
 import { EditorSettings } from './EditorSettings'
 import { Settings, type DatabaseStatus, type LicenseKeyInfo } from '@shared/domain'
 import { call, useApp } from './state'
-import { Button, Input, Notice, Row, Title, useAction } from './ui'
+import { Button, Input, Notice, Row, Title, useAction, useUnsaved } from './ui'
+import { UpdateSettings } from './Updates'
 
 export function SettingsPage() {
   const settings = useApp((s) => s.settings)
@@ -31,6 +32,7 @@ export function SettingsPage() {
           <h2>Stopping servers</h2>
           <Setting name="stopGraceSeconds" label="Seconds to wait" number hint="How long a server gets to stop by itself before it is forced. fxManager can't be asked to stop, so it is always forced." />
         </section>
+        <UpdateSettings />
       </div>
     </div>
   )
@@ -42,6 +44,7 @@ function Setting({ name, label, browse, number, hint, onSaved }: { name: keyof S
   const [saved, setSaved] = useState(false)
   const { error, run } = useAction()
   useEffect(() => setText(current), [current])
+  useUnsaved(text !== current)
   const save = (value: string): void => {
     if (value === current) return
     void run(async () => {
@@ -70,6 +73,7 @@ function Keys() {
   const [label, setLabel] = useState('')
   const [key, setKey] = useState('')
   const { error, run } = useAction()
+  useUnsaved(!!(label || key))
   const load = (): Promise<void> => call('keys.list').then(setKeys)
   useEffect(() => void load(), [])
   const add = (): void =>
@@ -113,6 +117,7 @@ function Database() {
     setUser((u) => u || (s.user ?? ''))
   })
   useEffect(check, [])
+  useUnsaved(!!password || user !== (status?.user ?? ''))
   const save = (): void => void run(async () => {
     if (!user.trim()) throw new Error('Enter a user name.')
     setStatus(await call('database.setLogin', { user: user.trim(), password }))

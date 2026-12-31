@@ -44,7 +44,7 @@ export interface AppDeps {
   command?: (real: Command) => Command
 }
 /** Methods that need a window or the Windows environment are handled in the shell instead. */
-type ShellMethod = 'servers.open' | 'editors.list' | 'dialog.pickFolder' | 'dialog.pickProgram'
+type ShellMethod = 'servers.open' | 'editors.list' | 'dialog.pickFolder' | 'dialog.pickProgram' | 'updates.get' | 'updates.check' | 'updates.install' | 'updates.setUnsaved'
 export type CoreHandlers = { [M in Exclude<Method, ShellMethod>]: (input: Input<M>) => Promise<Output<M>> | Output<M> }
 
 export async function createApp(deps: AppDeps) {
@@ -296,7 +296,7 @@ export async function createApp(deps: AppDeps) {
     hasLooked = true
     await publish()
   }
-  /** Stops everything and leaves the files on disk up to date. */
+  /** Stops everything and leaves the files on disk up to date. No server or job can start until `reopen`. */
   const close = async (): Promise<void> => {
     await jobs.cancelAll()
     await supervisor.stopAll()
@@ -305,11 +305,16 @@ export async function createApp(deps: AppDeps) {
     if (hasLooked) await discovery.save(views)
   }
 
+  const reopen = (): void => {
+    jobs.allowStarts()
+    supervisor.allowStarts()
+  }
+
   await artifacts.sweep()
   await provisioner.reconcile(notice)
   await retryLeftLogs()
 
-  return { handlers, settings, supervisor, jobs, servers, viewOf, publish, observe, close, answerAgent }
+  return { handlers, settings, supervisor, jobs, servers, viewOf, publish, observe, close, reopen, answerAgent }
 }
 /** Its folder and config come from the worktree, and its port only from the record, so those rules differ. */
 function requireWorktreePatch(server: ServerRecord, patch: ServerPatch, isDown: boolean): void {

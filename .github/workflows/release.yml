@@ -35,13 +35,36 @@ jobs:
           node-version: 24
       - run: pnpm install --frozen-lockfile
       - run: pnpm run dist
+      - name: Check that installed copies can update to this build
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          installer="Motorpool-Setup-$version.exe"
+          for file in "$installer" "$installer.blockmap" latest.yml; do
+            if [ ! -s "release/$file" ]; then
+              echo "::error::release/$file is missing"
+              exit 1
+            fi
+          done
+          if ! grep -qxF "path: $installer" release/latest.yml; then
+            echo "::error::latest.yml does not point at $installer"
+            exit 1
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: installer
-          path: release/*.exe
+          path: |
+            release/*.exe
+            release/*.exe.blockmap
+            release/latest.yml
           if-no-files-found: error
       - name: Publish the release
         if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" release/*.exe --repo "$GITHUB_REPOSITORY" --title "Motorpool ${GITHUB_REF_NAME#v}" --generate-notes --verify-tag
+        run: |
+          options=(--generate-notes --verify-tag)
+          # Installed copies are never offered a prerelease.
+          if [[ "${GITHUB_REF_NAME%%+*}" == *-* ]]; then
+            options+=(--prerelease)
+          fi
+          gh release create "$GITHUB_REF_NAME" release/*.exe release/*.exe.blockmap release/latest.yml --repo "$GITHUB_REPOSITORY" --title "Motorpool ${GITHUB_REF_NAME#v}" "${options[@]}"

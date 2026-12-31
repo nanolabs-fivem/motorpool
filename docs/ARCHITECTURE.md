@@ -43,6 +43,7 @@ Dependencies point towards `shared`. `core` never imports `shell`. What agents m
 | `ConsoleLogs` | What each server printed, in `<appDir>/logs/<id>.log`, across starts |
 | `DiscoveryFile` | `<appDir>/discovery.json`, for other programs. Motorpool never reads it |
 | `editors.ts` | Finding the code editors on this PC, following the user's choice, opening a folder in one |
+| `Updates` | Finding, downloading and installing a newer version, one at a time. Where versions come from is injected by the shell ([ADR 7](adr/0007-self-update.md)) |
 | `agents.ts`, `checkouts.ts` | Answering agents: access level, the five tools, and which server a folder may act on ([ADR 6](adr/0006-agent-pipe.md)) |
 
 ## Rules

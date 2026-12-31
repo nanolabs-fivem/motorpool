@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { Input, Method, MotorpoolApi, Output } from '@shared/contract'
-import type { ConsoleLine, CreateRequest, Job, ServerView, Settings, Source } from '@shared/domain'
+import type { ConsoleLine, CreateRequest, Job, ServerView, Settings, Source, UpdateStatus } from '@shared/domain'
 import type { Checkout } from './worktree'
 
 declare global {
@@ -51,10 +51,14 @@ interface State {
   artifactsVersion: number
   draft: Draft | null
   toasts: Toast[]
+  version: string | null
+  update: UpdateStatus | null
+  dismissedUpdate: string | null
 }
 export const useApp = create<State>()(() => ({
   loaded: false, servers: [], jobs: {}, settings: null, page: 'servers', pane: { type: 'server' }, selected: null, tab: 'console',
-  consoles: {}, history: {}, errors: {}, askTrust: null, tearingDown: null, artifactsVersion: 0, draft: null, toasts: []
+  consoles: {}, history: {}, errors: {}, askTrust: null, tearingDown: null, artifactsVersion: 0, draft: null, toasts: [],
+  version: null, update: null, dismissedUpdate: null
 }))
 const set = useApp.setState
 const get = useApp.getState
@@ -118,6 +122,32 @@ export const send = (id: string, text: string): Promise<void> => {
   return act(id, () => call('servers.command', { id, text }))
 }
 
+export const dismissUpdate = (version: string): void => set({ dismissedUpdate: version })
+export function installUpdate(): Promise<void> {
+  set({ dismissedUpdate: null })
+  return call('updates.install')
+}
+export async function checkForUpdates(): Promise<UpdateStatus> {
+  const update = await call('updates.check')
+  set({ update })
+  return update
+}
+
+const unsaved = new Set<string>()
+/** Main asks before an update closes the app while anything here would be lost. */
+export function reportUnsaved(source: string, dirty: boolean): void {
+  const before = unsaved.size > 0
+  if (dirty) unsaved.add(source)
+  else unsaved.delete(source)
+  const after = unsaved.size > 0
+  if (after !== before) void call('updates.setUnsaved', after).catch((e) => toast(textOf(e), 'fault'))
+}
+/** The draft outlives its form, so it counts until it is discarded or created. */
+useApp.subscribe((s, previous) => {
+  const touched = !!s.draft?.touched
+  if (touched !== !!previous.draft?.touched) reportUnsaved('draft', touched)
+})
+
 export function connect(): void {
   window.motorpool.on((event) => {
     switch (event.type) {
@@ -143,6 +173,9 @@ export function connect(): void {
         set((s) => ({ artifactsVersion: s.artifactsVersion + 1 }))
         void call('settings.get').then((settings) => set({ settings }))
         break
+      case 'update':
+        set({ update: event.update })
+        break
       case 'job': {
         const { job } = event
         const was = get().jobs[job.id]?.status
@@ -158,6 +191,11 @@ export function connect(): void {
       showNotices(notices)
     })
     .catch((e) => toast(textOf(e), 'fault'))
+  void call('updates.get').then(
+    // An event that got here first is newer than this answer.
+    ({ current, update }) => set((s) => ({ version: current, update: s.update ?? update })),
+    (e) => toast(textOf(e), 'fault')
+  )
 }
 
 const showNotices = (notices: string[]): void => notices.forEach((n) => toast(n, 'fault'))

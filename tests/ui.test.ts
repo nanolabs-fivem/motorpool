@@ -1,9 +1,10 @@
-import { describe as group, expect, it } from 'vitest'
+import { describe as group, expect, it, vi } from 'vitest'
 import { SettingsPatch } from '@shared/domain'
 import type { RunState, ServerView, WorktreeOptions } from '@shared/domain'
 import { parseAnsi, plain } from '../src/renderer/src/ansi'
 import { choiceOf, editorChoices } from '../src/renderer/src/editorChoices'
-import { describe, duration, slug } from '../src/renderer/src/format'
+import { describe, describeUpdate, duration, slug, updatePrompt } from '../src/renderer/src/format'
+import { reportUnsaved, useApp } from '../src/renderer/src/state'
 import { checkoutOf, freeBranches, sameWorktree, suggestedName } from '../src/renderer/src/worktree'
 
 group('ANSI', () => {
@@ -37,6 +38,44 @@ group('describe', () => {
     expect(notice({ status: 'starting', since: 0, pid: 1 }, 61_000)).toBe('It is not answering yet. The console may say why.')
     expect(notice({ status: 'crashed', at: 0, exitCode: 1, reason: null })).toBe('It stopped without giving a reason. Exit code 1.')
   })
+})
+group('updates', () => {
+  const version = '0.4.0'
+  const states = {
+    available: { status: 'available', version },
+    downloading: { status: 'downloading', version, percent: 41.7 },
+    ready: { status: 'ready', version },
+    installing: { status: 'installing', version },
+    failed: { status: 'failed', version, message: "Couldn't download it." }
+  } as const
+  it('words each state, with a button only when there is something to press', () => {
+    expect(describeUpdate({ status: 'none' })).toBeNull()
+    expect(Object.values(states).map((u) => [describeUpdate(u)!.text, describeUpdate(u)!.action])).toEqual([
+      ['Motorpool 0.4.0 is available', 'Update'],
+      ['Downloading 0.4.0', null],
+      ['0.4.0 is ready to install', 'Install'],
+      ['Installing 0.4.0. Motorpool will close and reopen by itself.', null],
+      ["Couldn't download it.", 'Try again']
+    ])
+    expect(describeUpdate(states.downloading)!.percent).toBe(41)
+  })
+  it('hides a dismissed version, but never its download or install', () => {
+    const shown = Object.values(states).filter((u) => updatePrompt(u, version)).map((u) => u.status)
+    expect(shown).toEqual(['downloading', 'installing'])
+    expect(updatePrompt(states.available, '0.3.9')).not.toBeNull()
+  })
+})
+it('tells main about unsaved text only when the answer changes', () => {
+  const sent = vi.fn(async () => undefined)
+  vi.stubGlobal('window', { motorpool: { call: sent } })
+  const draft = { source: { type: 'blank' as const }, client: '', port: '', touched: true }
+  reportUnsaved('form', true)
+  useApp.setState({ draft })
+  useApp.setState({ draft: { ...draft, client: 'Acme' } })
+  reportUnsaved('form', false)
+  useApp.setState({ draft: null })
+  expect(sent.mock.calls).toEqual([['updates.setUnsaved', true], ['updates.setUnsaved', false]])
+  vi.unstubAllGlobals()
 })
 it('saving one setting leaves agent access and the editor alone', () => {
   expect(SettingsPatch.parse({ stopGraceSeconds: 20 })).toStrictEqual({ stopGraceSeconds: 20 })

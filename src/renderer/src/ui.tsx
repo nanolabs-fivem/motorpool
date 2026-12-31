@@ -2,7 +2,7 @@ import { TriangleAlert } from 'lucide-react'
 import { cloneElement, createContext, useContext, useEffect, useId, useRef, useState, type ComponentProps, type FocusEvent, type HTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type PointerEvent, type ReactElement, type ReactNode, type SelectHTMLAttributes } from 'react'
 import { createPortal } from 'react-dom'
 import type { Mark as MarkName } from './format'
-import { call, textOf } from './state'
+import { call, reportUnsaved, textOf } from './state'
 
 const RUN = 'var(--run)'
 const WAIT = 'var(--wait)'
@@ -219,6 +219,16 @@ export function useNow(everyMs = 1000): number {
     return () => clearInterval(timer)
   }, [everyMs])
   return now
+}
+
+/** For typed text that is lost when its component goes. */
+export function useUnsaved(dirty: boolean): void {
+  const id = useId()
+  useEffect(() => {
+    if (!dirty) return
+    reportUnsaved(id, true)
+    return () => reportUnsaved(id, false)
+  }, [dirty, id])
 }
 
 /** Runs an action, tracking progress and the error to show beside it. */

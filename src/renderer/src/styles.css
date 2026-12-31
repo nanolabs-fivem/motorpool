@@ -207,6 +207,16 @@ svg.lucide { stroke-width: 1.75; }
 .item .row-action[aria-disabled] { background: none; box-shadow: none; color: var(--icon-off); }
 .item:hover .row-action[aria-disabled] { box-shadow: inset 0 0 0 1px var(--rim); }
 .job-row { height: 46px; margin-bottom: 6px; }
+.update { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s2); margin-bottom: var(--s3); padding: var(--s1) var(--s2) 0; }
+.update > * { grid-column: 1 / -1; }
+.update > .btn { grid-column: 1; justify-self: start; }
+.update > .update-later { grid-area: 1 / 2; width: 26px; height: 26px; margin: -3px -2px 0 0; }
+.update:has(> .update-later) > .update-text { grid-area: 1 / 1; }
+.update-text { max-height: 112px; overflow-y: auto; overflow-wrap: anywhere; font-weight: 500; }
+.update-text .hint, .update-text .message { font-weight: 400; }
+.update-progress { display: flex; align-items: center; gap: var(--s2); color: var(--text-2); }
+.update-progress progress { flex: 1; min-width: 0; margin: 0; }
+.update-progress span { flex: none; }
 
 /* Selected server */
 .bar { display: flex; align-items: center; gap: 2px; height: var(--bar); flex: none; padding: 0 var(--s2); border-bottom: 1px solid var(--line); }
@@ -457,6 +467,11 @@ td.build { font: 500 12.5px/20px var(--mono); color: var(--text); user-select: t
 .key-add { display: grid; grid-template-columns: 228px minmax(0, 1fr) auto; gap: var(--s2); margin: var(--s3) 0 var(--s2); }
 .db-ok { display: flex; gap: var(--s2); align-items: center; margin-top: var(--s2); color: var(--text-2); }
 .db-ok svg { color: var(--run); }
+.update-current { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: var(--control); }
+.update-current .mono { user-select: text; }
+.update-result { display: grid; justify-items: start; gap: var(--s2); margin-top: var(--s2); overflow-wrap: anywhere; }
+.update-result > [role='status'] { min-width: 0; }
+.update-result > .update-progress { justify-self: stretch; }
 .client { margin-top: var(--s4); }
 .client-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin-bottom: 6px; }
 .client h3 { font-size: 13px; font-weight: 500; }
