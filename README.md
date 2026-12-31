@@ -158,7 +158,7 @@ By default it uses the same licence key as the main server. Sharing a key betwee
 
 ### Start, stop and read the console
 
-The console has colours, search, an errors filter and command input. **Connect in game** opens FiveM and joins the server.
+The console has colours, search, an errors filter and command input. **Connect in game** opens FiveM on the game build and pure level the server asks for, and joins it.
 
 **Open in editor** uses the editor you pick in **Settings**, such as Zed or VS Code. You can also choose any other program (`.exe`) there.
 
