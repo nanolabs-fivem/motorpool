@@ -1,9 +1,19 @@
 import { spawn } from 'node:child_process'
 import { createReadStream } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { AppError } from './errors'
 
 const TASKKILL = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'taskkill.exe')
+
+/** Resolves once the program has started. It keeps running when Motorpool closes. */
+export function startProgram(exe: string, args: string[]): Promise<void> {
+  return new Promise((started, failed) => {
+    // Not started in the server's folder, or in ours: Windows locks the folder a program was started in.
+    const child = spawn(exe, args, { cwd: dirname(exe), detached: true, stdio: 'ignore' })
+    child.once('spawn', started).once('error', failed)
+    child.unref()
+  })
+}
 
 export interface RunOptions {
   cwd?: string

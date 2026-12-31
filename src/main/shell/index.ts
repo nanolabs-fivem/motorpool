@@ -7,6 +7,7 @@ import { createApp, type App } from '../core/app'
 import { closingQuestion, type Closing } from '../core/closing'
 import { editorFor, editorList, openFolder, type ProgramFolders } from '../core/editors'
 import { AppError, messageOf } from '../core/errors'
+import { joinInGame } from '../core/game'
 import { dataOf, panelUrlOf } from '../core/launch'
 import { pipeOf, servePipe, type PipeServer } from '../core/pipe'
 import { WindowsProcessTable } from '../core/processes'
@@ -116,7 +117,7 @@ function shellHandlers(core: App, updates: Updates): Handlers {
       else if (target === 'game') {
         const { port } = await core.viewOf(server)
         if (!port) throw new AppError('no-port', 'Its port is not known, so it cannot be joined from here.')
-        await shell.openExternal(`fivem://connect/127.0.0.1:${port}`)
+        await joinInGame(port)
       } else {
         const url = panelUrlOf(server.launch)
         if (!url) throw new AppError('no-panel', 'This server has no web panel.')
