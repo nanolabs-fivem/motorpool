@@ -44,8 +44,8 @@ const KNOWN: KnownEditor[] = [
   // Windsurf was renamed. An updated one keeps its old folder until the full installer runs again.
   { id: 'windsurf', name: 'Devin Desktop (Windsurf)', places: ['Devin\\Devin.exe', 'Windsurf\\Devin.exe'].flatMap(perUserOrMachine) },
   { id: 'sublime-text', name: 'Sublime Text', places: [['machine', 'Sublime Text\\subl.exe'], ['machine32', 'Sublime Text\\subl.exe']] },
-  // Without the flag it opens every file in the folder.
-  { id: 'notepad-plus-plus', name: 'Notepad++', places: [['machine', 'Notepad++\\notepad++.exe'], ['machine32', 'Notepad++\\notepad++.exe']], args: ['-openFoldersAsWorkspace'] },
+  // Without the last flag it opens every file in the folder. A window that is already open ignores that flag, so it gets its own.
+  { id: 'notepad-plus-plus', name: 'Notepad++', places: [['machine', 'Notepad++\\notepad++.exe'], ['machine32', 'Notepad++\\notepad++.exe']], args: ['-multiInst', '-nosession', '-openFoldersAsWorkspace'] },
   { id: 'webstorm', name: 'WebStorm', places: jetBrains('webstorm64.exe', 'WebStorm') },
   { id: 'intellij-idea', name: 'IntelliJ IDEA', places: jetBrains('idea64.exe', 'IntelliJ IDEA') },
   { id: 'phpstorm', name: 'PhpStorm', places: jetBrains('phpstorm64.exe', 'PhpStorm') },

@@ -83,7 +83,7 @@ it('takes the newest JetBrains build, wherever it is installed', async () => {
 
 it('hands the editor its own arguments and then the folder as one more', async () => {
   const { dir, folders } = await pc('machine32/Notepad++/notepad++.exe')
-  expect(await editorFor(known('notepad-plus-plus'), folders)).toMatchObject({ args: ['-openFoldersAsWorkspace'] })
+  expect(await editorFor(known('notepad-plus-plus'), folders)).toMatchObject({ args: ['-multiInst', '-nosession', '-openFoldersAsWorkspace'] })
 
   const folder = join(dir, 'my server & co %PATH%')
   const out = join(dir, 'args.json')

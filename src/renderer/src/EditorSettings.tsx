@@ -47,7 +47,7 @@ export function EditorSettings() {
         try {
           found = await call('editors.list')
         } finally {
-          useApp.setState({ settings })
+          useApp.setState((s) => ({ settings: { ...s.settings!, editor: settings.editor } }))
           if (found) setList({ ...found, choice: settings.editor })
         }
         if (newest()) setSaved(true)
